@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#133c2d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Smart Krishi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22><text y=%22.9em%22 font-size=%2290%22>🌾</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="features.css?v=1"><link rel="stylesheet" href="ui-v2.css?v=1"><link rel="stylesheet" href="advanced.css?v=1"><link rel="stylesheet" href="dark.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" defer></script>
+  <script>
+    window.firebaseConfig = {
+      apiKey: "AIzaSyBFDcw1HNyZp6rRLMIEKX7c6-SdR7t7NCg",
+      authDomain: "esp32-agri-3c9a0.firebaseapp.com",
+      databaseURL: "https://esp32-agri-3c9a0-default-rtdb.firebaseio.com",
+      projectId: "esp32-agri-3c9a0",
+      storageBucket: "esp32-agri-3c9a0.appspot.com",
+      messagingSenderId: "687937182162",
+      appId: "1:687937182162:web:24e8514ce770c7117cd00b"
+    };
+    window.geminiConfig = {
+      apiKey: "AIzaSyDe8R7w_iLYDZ-r-KHFShv145wZID62ZY0",
+      model: "gemini-3.1-flash-lite"
+    };
+    window.integrationConfig = { openWeatherApiKey: "93ddf07dd0fc46c213a2900b17d633ab", dataGovApiKey: "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b" };
+  </script>
+  <script src="app.js?v=11" defer></script><script src="advanced.js?v=3" defer></script>
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">FIELD INTELLIGENCE</span><h1>Smart Krishi</h1><p>Live farm conditions and practical AI guidance.</p></div>
+    <div class="status"><i></i><span id="connection">Connecting…</span><small id="updated">No reading yet</small></div>
+  </header>
+  <main>
+    <section class="sensor-grid" aria-label="Live sensors">
+      <article class="sensor warm"><span>Temperature</span><strong><b id="temperature">--</b>°C</strong><div class="bar"><i id="temperatureBar"></i></div></article>
+      <article class="sensor cool"><span>Humidity</span><strong><b id="humidity">--</b>%</strong><div class="bar"><i id="humidityBar"></i></div></article>
+      <article class="sensor soil"><span>Soil moisture</span><strong><b id="soilMoisture">--</b>%</strong><div class="bar"><i id="soilBar"></i></div><small id="soilLabel">Waiting for data</small></article>
+      <article class="sensor rain"><span>Rain status</span><strong id="rainStatus">--</strong><small id="rainHint">Sensor not connected</small></article>
+      <article class="sensor relay-card"><span>Pump relay</span><strong id="relayCardStatus">OFF</strong><small>Current device output</small></article>
+    </section>
+    <section class="control panel">
+      <div><span class="eyebrow">PUMP CONTROL</span><h2>Irrigation relay</h2><p id="relayCopy">Manual control is available when manual mode is active.</p></div>
+      <div class="control-actions">
+        <label class="select">Mode<select id="mode"><option value="manual">Manual</option><option value="auto">Automatic</option><option value="scheduled">Scheduled</option></select></label>
+        <label class="switch"><input id="relay" type="checkbox"><span></span><b id="relayText">OFF</b></label>
+      </div>
+    </section>
+    <section class="feature-grid">
+      <article class="panel threshold-panel"><span class="eyebrow">AUTOMATION</span><h2>Dry-soil threshold</h2><p>In automatic mode, start irrigation below this moisture level.</p><div class="threshold-row"><input id="threshold" type="range" min="5" max="80" value="30"><strong><span id="thresholdValue">30</span>%</strong></div><label class="check-row"><input id="autoEnabled" type="checkbox" checked> Enable automatic threshold</label><button id="saveThreshold">Save automation</button></article>
+      <article class="panel alerts-panel"><span class="eyebrow">FIELD ALERTS</span><h2>Live observations</h2><div id="alerts" class="alerts"><p class="alert neutral">Waiting for sensor readings…</p></div></article>
+    </section>
+    <section class="chart-section panel">
+      <div class="section-head"><div><span class="eyebrow">TRENDS</span><h2>Field history</h2></div><div class="chart-actions"><select id="range" aria-label="Chart range"><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select><button id="exportHistory" class="secondary">Export CSV</button></div></div>
+      <div class="chart-wrap"><canvas id="historyChart"></canvas></div>
+    </section>
+    <section class="advice">
+      <div class="panel advice-controls">
+        <span class="eyebrow">GEMINI ADVISOR</span><h2>What should I do next?</h2>
+        <label>State / location<input id="state" value="Madhya Pradesh" placeholder="e.g. Madhya Pradesh"></label>
+        <label>Crop for price advice<input id="crop" placeholder="e.g. Wheat"><small>Prices are shown in ₹ per quintal and should be verified with today's mandi listing.</small></label>
+        <label>Response language<select id="language"><option value="Auto">Auto-detect from question</option><option value="English">English</option><option value="Hindi">हिन्दी (Hindi)</option><option value="Bengali">বাংলা (Bengali)</option><option value="Marathi">मराठी (Marathi)</option><option value="Telugu">తెలుగు (Telugu)</option><option value="Tamil">தமிழ் (Tamil)</option><option value="Gujarati">ગુજરાતી (Gujarati)</option><option value="Urdu">اردو (Urdu)</option><option value="Kannada">ಕನ್ನಡ (Kannada)</option><option value="Odia">ଓଡ଼ିଆ (Odia)</option><option value="Malayalam">മലയാളം (Malayalam)</option><option value="Punjabi">ਪੰਜਾਬੀ (Punjabi)</option><option value="Assamese">অসমীয়া (Assamese)</option><option value="Sanskrit">संस्कृतम् (Sanskrit)</option><option value="Konkani">कोंकणी (Konkani)</option><option value="Maithili">मैथिली (Maithili)</option><option value="Nepali">नेपाली (Nepali)</option></select></label>
+        <div class="button-row"><button data-action="crop">Recommend crops</button><button data-action="irrigation">Irrigation advice</button><button data-action="price" class="secondary">Average price advice</button></div>
+      </div>
+      <article class="panel answer"><span class="eyebrow">RECOMMENDATION</span><div id="answer">Choose an advisory option to get a recommendation grounded in your current readings.</div></article>
+    </section>
+    <section class="advanced-head"><div><span class="eyebrow">FARM OPERATIONS</span><h2>Planning & records</h2></div><div class="field-picker"><label>Active field<select id="activeField"><option value="field-1">Main field</option></select></label><button id="themeToggle" class="secondary" title="Toggle theme">◐ Theme</button><button id="addField" class="secondary">+ Field</button></div></section>
+    <section class="advanced-grid">
+      <article class="panel"><span class="eyebrow">WEATHER</span><h2>Forecast & warnings</h2><div class="inline-form"><input id="weatherCity" value="Indore" placeholder="City"><button id="loadWeather">Refresh</button></div><div id="weatherResult" class="result-box">Add an OpenWeather key in index.html to enable forecasts.</div><button id="enableNotifications" class="secondary wide">Enable browser alerts</button></article>
+      <article class="panel"><span class="eyebrow">ANALYTICS</span><h2>Daily field summary</h2><div id="dailyStats" class="stat-list"><p>Waiting for history…</p></div><button id="compareHistory" class="secondary wide">Compare today vs yesterday</button><button id="speakDailySummary" class="wide">🔊 Speak daily summary</button></article>
+      <article class="panel"><span class="eyebrow">PUMP SCHEDULER</span><h2>Timed irrigation</h2><p>Runs once daily in the ESP32 local time. Rain detection cancels watering.</p><div class="two-col"><label>Start time<input id="scheduleTime" type="time"></label><label>Duration (min)<input id="scheduleDuration" type="number" min="1" max="240" value="15"></label></div><label class="check-row"><input id="scheduleEnabled" type="checkbox" checked> Enable daily schedule</label><button id="saveSchedule">Save schedule</button><div id="scheduleList" class="mini-list"></div></article>
+      <article class="panel"><span class="eyebrow">CROP PLANNER</span><h2>Farm-aware recommendation</h2><div class="two-col"><label>Soil pH<input id="soilPh" type="number" min="3" max="10" step="0.1" value="7"></label><label>Land area (acre)<input id="landArea" type="number" min="0.1" step="0.1" value="1"></label><label>Season<select id="season"><option>Kharif</option><option>Rabi</option><option>Zaid</option></select></label><label>Water<select id="waterAvailability"><option>Low</option><option selected>Moderate</option><option>High</option></select></label></div><button id="advancedCrop">Build crop plan</button><div id="cropPlanResult" class="result-box">Uses sensors, soil, season, land and water.</div></article>
+      <article class="panel"><span class="eyebrow">PLANT DOCTOR</span><h2>Pest & disease scan</h2><input id="plantImage" type="file" accept="image/*"><img id="plantPreview" class="plant-preview" alt="Plant preview"><button id="diagnosePlant">Analyze plant photo</button><div id="diagnosisResult" class="result-box">Upload a clear leaf or plant photo.</div></article>
+      <article class="panel"><span class="eyebrow">PROFIT ESTIMATOR</span><h2>Yield & return</h2><div class="two-col"><label>Area (acre)<input id="profitArea" type="number" min="0" step="0.1" value="1"></label><label>Yield (q/acre)<input id="yieldPerAcre" type="number" min="0" step="0.1" value="10"></label><label>Price (₹/q)<input id="salePrice" type="number" min="0" value="2500"></label><label>Total cost (₹)<input id="totalCost" type="number" min="0" value="15000"></label></div><button id="calculateProfit">Calculate</button><div id="profitResult" class="profit-result">Estimated profit: —</div></article>
+      <article class="panel records-card"><span class="eyebrow">FARM LEDGER</span><h2>Expenses & sales</h2><div class="record-form"><select id="recordType"><option value="expense">Expense</option><option value="sale">Sale</option><option value="fertilizer">Fertilizer</option><option value="pesticide">Pesticide</option><option value="harvest">Harvest</option></select><input id="recordNote" placeholder="Description"><input id="recordAmount" type="number" min="0" placeholder="Amount ₹"><button id="addRecord">Add</button></div><div id="recordSummary" class="record-summary"></div><div id="recordList" class="mini-list"></div></article>
+      <article class="panel"><span class="eyebrow">INVENTORY</span><h2>Farm supplies</h2><div class="inline-form"><input id="inventoryName" placeholder="Seed / fertilizer"><input id="inventoryQty" placeholder="Quantity"><button id="addInventory">Add</button></div><div id="inventoryList" class="mini-list"></div></article>
+      <article class="panel"><span class="eyebrow">MARKET & SUPPORT</span><h2>Loan, insurance & subsidy advisor</h2><div class="two-col"><label>Farmer category<select id="farmerCategory"><option>Small/Marginal</option><option>Tenant farmer</option><option>Women farmer</option><option>General</option></select></label><label>Need<select id="schemeNeed"><option>Crop loan</option><option>Crop insurance</option><option>Equipment subsidy</option><option>Irrigation subsidy</option><option>Income support</option></select></label></div><button id="schemeAdvisor">Find suitable schemes</button><div id="schemeResult" class="result-box">Get eligibility questions, documents, and official application links.</div><div class="resource-links"><a href="https://agmarknet.gov.in" target="_blank" rel="noopener">AGMARKNET prices ↗</a><a href="https://www.enam.gov.in" target="_blank" rel="noopener">eNAM markets ↗</a><a href="https://pmkisan.gov.in" target="_blank" rel="noopener">PM-KISAN ↗</a><a href="https://pmfby.gov.in" target="_blank" rel="noopener">Crop insurance ↗</a></div></article>
+    </section>
+  </main>
+  <button id="chatToggle" class="chat-toggle" aria-label="Open farming assistant">✦ <span>Ask Krishi</span></button>
+  <aside id="chat" class="chat" aria-hidden="true">
+    <header><div><b>Krishi Assistant</b><small>English • हिन्दी</small></div><button id="chatClose" aria-label="Close">×</button></header>
+    <div id="messages" class="messages"><div class="message ai">Namaste! Ask me about crops, irrigation, pests, or your live field readings.</div></div>
+    <div class="chat-tools"><button id="micButton" type="button" class="secondary" title="Voice input">🎙 Voice</button><label><input id="speakReplies" type="checkbox"> Read replies aloud</label></div><form id="chatForm"><input id="chatInput" maxlength="1200" placeholder="Ask a farming question…" autocomplete="off"><button aria-label="Send">↑</button></form>
+  </aside>
+  <footer>Sensor guidance is indicative. Verify major crop and chemical decisions with a local agriculture expert.</footer>
+</body>
+</html>

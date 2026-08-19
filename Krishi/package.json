@@ -1,0 +1,1 @@
+{"name":"smart-krishi-static","version":"1.0.0","private":true,"type":"module","scripts":{"serve":"node tools/static-server.mjs","check":"node --check public/app.js && node --check public/firebase-config.js"}}

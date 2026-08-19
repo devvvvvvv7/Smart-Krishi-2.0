@@ -1,0 +1,13 @@
+.app-shell > .feature-nav {
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 1050px) {
+  .app-shell > .feature-nav {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}

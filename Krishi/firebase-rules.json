@@ -1,0 +1,57 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "agriculture": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "temperature": { ".validate": "newData.isNumber()" },
+      "humidity": { ".validate": "newData.isNumber()" },
+      "soilMoisture": { ".validate": "newData.isNumber()" },
+      "rainDetected": { ".validate": "newData.isBoolean()" },
+      "relayStatus": { ".validate": "newData.val() === 'ON' || newData.val() === 'OFF'" },
+      "lastUpdated": { ".validate": "newData.isString()" },
+      "$other": { ".validate": false }
+    },
+    "agriculture_history": {
+      ".read": "auth != null",
+      ".indexOn": ["timestamp"],
+      "$entry": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['temperature','humidity','soilMoisture','rainDetected','timestamp'])"
+      }
+    },
+    "relay_control": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "mode": { ".validate": "newData.val() === 'manual' || newData.val() === 'auto' || newData.val() === 'scheduled'" },
+      "status": { ".validate": "newData.val() === 'ON' || newData.val() === 'OFF'" },
+      "autoThreshold": {
+        "soilMoistureBelow": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "soilMoistureAbove": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100" },
+        "enabled": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
+      },
+      "schedule": {
+        "startMinutes": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1440" },
+        "durationMinutes": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 240" },
+        "enabled": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
+      },
+      "$other": { ".validate": false }
+    },
+    "sensors": { ".read": "auth != null", ".write": "auth != null" },
+    "device_health": { ".read": "auth != null", ".write": "auth != null" },
+    "pump_history": { ".read": "auth != null", ".write": "auth != null", ".indexOn": ["startedAt"] },
+    "relay": { ".read": "auth != null", ".write": "auth != null" },
+    "chat_history": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$message": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['role','message','timestamp']) && (newData.child('role').val() === 'user' || newData.child('role').val() === 'ai')"
+        }
+      }
+    }
+  }
+}
